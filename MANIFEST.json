@@ -29,8 +29,8 @@
     },
     {
       "path": "INSTALL.md",
-      "bytes": 3385,
-      "sha256": "23a99f9d1b359fdb6b1421ae3f4523a6945267b9eaadfaf5698470759c941ccc"
+      "bytes": 3465,
+      "sha256": "735a34b0464a41d3ec7357b49dc9abbb0601cb6a801dcaf1567d93255d00c720"
     },
     {
       "path": "Install.cmd",
@@ -3660,7 +3660,7 @@
     {
       "path": "plugins/install.json",
       "bytes": 1022,
-      "sha256": "40c2e6dc0fa0bc1d93409dfc071d5f9ce7f4556ada0e8dafc505bbc9c3f2dca1"
+      "sha256": "f3941626498efb3f48bb9b4e9306e175cf7c04289be38d9132a5e16a496e2016"
     },
     {
       "path": "plugins/install.ps1",

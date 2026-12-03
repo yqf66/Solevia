@@ -14,6 +14,7 @@
 
 ```powershell
 $installer = Join-Path $env:TEMP ('solevia-install-' + [Guid]::NewGuid().ToString('N') + '.ps1')
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/yqf66/Solevia/main/plugins/install.ps1' -OutFile $installer
 # 阅读脚本后，在下面的 Codex / DSH 中使用你实际所在的宿主。
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -HostKind Codex
