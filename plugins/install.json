@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "platform": "windows-x64",
+  "channel": "preview",
+  "release_eligible": false,
+  "tag": "plugins-preview-20261203.1",
+  "qualification": "Solevia Bench not passed; public installation preview only.",
+  "hosts": {
+    "codex": {
+      "version": "0.1.11",
+      "package_id": "fb7216da2a003a1030c945ea56d84ba431dc9e728c0921c302c5903e11ed2d65",
+      "sha256": "24342a586fba6b8f8af0995bca21f84f434625d65d7bf9103f38cb59d33d8771",
+      "bytes": 35227684,
+      "url": "https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261203.1/Solevia-PREVIEW-codex-0.1.11-windows-x64.zip"
+    },
+    "dsh": {
+      "version": "0.4.3",
+      "package_id": "5a0e5d205cfc236c43f5c9dfe65dc3f8c4984de8da53f39d5953d20a41149f3f",
+      "sha256": "b4a5d1c08a17c824a83529acf9eb749064c4a700b1fa966cfccde78bbaad0d0e",
+      "bytes": 67760838,
+      "url": "https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261203.1/Solevia-PREVIEW-dsh-0.4.3-windows-x64.zip"
+    }
+  }
+}

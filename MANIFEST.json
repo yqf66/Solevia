@@ -28,6 +28,11 @@
       "sha256": "f068697c7fff307c21141f0801a9f2a057a1e727848406d0de9555e9bd65f87d"
     },
     {
+      "path": "INSTALL.md",
+      "bytes": 3385,
+      "sha256": "23a99f9d1b359fdb6b1421ae3f4523a6945267b9eaadfaf5698470759c941ccc"
+    },
+    {
       "path": "Install.cmd",
       "bytes": 282,
       "sha256": "ac6b10a58fd4dcde63a15afba6bf9bfdb0cff7dac3910dbf7ef76b780023f367"
@@ -59,8 +64,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 21348,
-      "sha256": "6b75bde3ea0d672a0d9b66f912cd4843e7dacb9463e108987c92af3282d77ca6"
+      "bytes": 21962,
+      "sha256": "ae95dd7161be73585315e3010e5925441a7fbe2eee35d5fdc49a781ff8c42f42"
     },
     {
       "path": "SECURITY.md",
@@ -3651,6 +3656,16 @@
       "path": "docs/examples/README.md",
       "bytes": 3551,
       "sha256": "8deb9798984622e7e354fbeb9e33e0bc007de4efdf16149c55c706d6c2c50c5b"
+    },
+    {
+      "path": "plugins/install.json",
+      "bytes": 1022,
+      "sha256": "81ed0977369dd61d9258a9ab1327b6e8fc73dc411d123084996731f02269815b"
+    },
+    {
+      "path": "plugins/install.ps1",
+      "bytes": 4689,
+      "sha256": "e3c0d0136446a7ed24d3ea05c8115a90ee0aac07f5d3daa7893748bd6ba33836"
     },
     {
       "path": "release.json",
