@@ -18,6 +18,11 @@
       "sha256": "cc3f53782f4a142e9d490bca0bebe658e65ad2e9761a5fb77a6ed3f3a6885396"
     },
     {
+      "path": "AGENTS.md",
+      "bytes": 616,
+      "sha256": "6ca84e170537cfd5a4113494b86718fa9e0166bb661c6eca170d8d44f211298b"
+    },
+    {
       "path": "CHANGELOG.md",
       "bytes": 6911,
       "sha256": "99b53d6c457489739a33e1f4e36e395bdd56c36e7628009d5d51f73e9e8d5a7e"
@@ -64,8 +69,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 21962,
-      "sha256": "ae95dd7161be73585315e3010e5925441a7fbe2eee35d5fdc49a781ff8c42f42"
+      "bytes": 22023,
+      "sha256": "308f293f6bbeb65f33b6995bba62cdae7f4bd44ea1a6c8c5f2072fffd811cd5d"
     },
     {
       "path": "SECURITY.md",

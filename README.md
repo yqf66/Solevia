@@ -23,6 +23,7 @@
 
 <p align="center">
   <a href="https://github.com/yqf66/Solevia/releases/latest"><strong>下载 Windows 版</strong></a> ·
+  <a href="INSTALL.md">Codex / DSH 插件安装预览</a> ·
   <a href="START_HERE.md">安装指南</a> ·
   <a href="docs/CODEX_CONNECTION.md">连接 Codex</a> ·
   <a href="https://github.com/yqf66/Solevia/issues">交流与反馈</a>
