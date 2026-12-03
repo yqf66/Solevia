@@ -3660,7 +3660,7 @@
     {
       "path": "plugins/install.json",
       "bytes": 1022,
-      "sha256": "f3941626498efb3f48bb9b4e9306e175cf7c04289be38d9132a5e16a496e2016"
+      "sha256": "f7131d252d047a5d928d7182845a3e3cbb7ad800cdd465a993a8c19e08168313"
     },
     {
       "path": "plugins/install.ps1",
