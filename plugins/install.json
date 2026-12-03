@@ -8,16 +8,16 @@
   "hosts": {
     "codex": {
       "version": "0.1.11",
-      "package_id": "fb7216da2a003a1030c945ea56d84ba431dc9e728c0921c302c5903e11ed2d65",
-      "sha256": "24342a586fba6b8f8af0995bca21f84f434625d65d7bf9103f38cb59d33d8771",
-      "bytes": 35227684,
+      "package_id": "d0a7969d83d0c2856a848699c95ce4f97a4466646f77bf39d963b04e4c197cce",
+      "sha256": "9a4c9638838d748225c5d4f6b374edb89f114294a6b1265a723a7fb115d2d422",
+      "bytes": 35227732,
       "url": "https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261203.1/Solevia-PREVIEW-codex-0.1.11-windows-x64.zip"
     },
     "dsh": {
       "version": "0.4.3",
-      "package_id": "5a0e5d205cfc236c43f5c9dfe65dc3f8c4984de8da53f39d5953d20a41149f3f",
-      "sha256": "b4a5d1c08a17c824a83529acf9eb749064c4a700b1fa966cfccde78bbaad0d0e",
-      "bytes": 67760838,
+      "package_id": "2d389793f11ef863fede8947a8b80d4fc36a7b7fee35777bb10f9b885ceefa93",
+      "sha256": "1d27dd1add02b2a87a2e5a33a8abee979fcdd73f7859563d41fbb5e0d4b78b7b",
+      "bytes": 67763093,
       "url": "https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261203.1/Solevia-PREVIEW-dsh-0.4.3-windows-x64.zip"
     }
   }
