@@ -3665,7 +3665,7 @@
     {
       "path": "plugins/install.json",
       "bytes": 1022,
-      "sha256": "f7131d252d047a5d928d7182845a3e3cbb7ad800cdd465a993a8c19e08168313"
+      "sha256": "53d3cabec36e37cd0c7edf5c07bd60607293c33846dcfc2b1a2270adcdca1314"
     },
     {
       "path": "plugins/install.ps1",
