@@ -44,8 +44,11 @@ try {
     Write-Host ('Downloading Solevia {0} {1} ({2})' -f $HostKind, $asset.version, $manifest.channel)
     $archive = Join-Path $work 'plugin.zip'
     Download $asset.url $archive
-    if ((Get-Item -LiteralPath $archive).Length -ne $asset.bytes -or
-        (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $asset.sha256) {
+    $hashStream = [IO.File]::OpenRead($archive)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $actualHash = ([BitConverter]::ToString($sha.ComputeHash($hashStream))).Replace('-','').ToLowerInvariant() }
+    finally { $hashStream.Dispose(); $sha.Dispose() }
+    if ((Get-Item -LiteralPath $archive).Length -ne $asset.bytes -or $actualHash -ne $asset.sha256) {
         throw 'PACKAGE_CHECKSUM_MISMATCH'
     }
     # Extract the checked ZIP with explicit path and link checks. This does not

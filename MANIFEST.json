@@ -3664,8 +3664,8 @@
     },
     {
       "path": "plugins/install.ps1",
-      "bytes": 4689,
-      "sha256": "e3c0d0136446a7ed24d3ea05c8115a90ee0aac07f5d3daa7893748bd6ba33836"
+      "bytes": 4887,
+      "sha256": "6ff4ced196c37ee9e155df1962c07f482495ada0741f01cfa3c1337d61e7e74d"
     },
     {
       "path": "release.json",
