@@ -23,6 +23,8 @@ if ($LASTEXITCODE -ne 0) { throw '安装入口下载失败，保留错误并检�
 & $node $installer --host dsh --dsh-executable $node
 ```
 
+按示例用 `&` 直接调用安装器并检查 `$LASTEXITCODE`。安装验证会启动持久后台服务；不要用 `Start-Process -Wait` 等待安装器，因为 Windows PowerShell 会等待整棵后代进程树，服务正常运行也会让等待不结束。确需独立进程时，用 `-PassThru` 获取进程对象，对该对象调用有时限的 `WaitForExit(毫秒)`，再检查它的 `ExitCode`，同时保留输出。不要因后台服务仍在运行而杀掉已成功安装的服务。
+
 安装器从 GitHub Release 读取清单，使用 Node 流式下载和验证哈希，再交给 PowerShell 做本地解压与官方注册；此时 PowerShell 无需联网。下载连接等待上限 15 秒、无数据等待上限 20 秒、每次总传输上限 180 秒，瞬时网络错误最多尝试两次。每 5 秒输出已下载字节；校验失败直接终止。发布清单不可用时只回退到本仓库 raw 地址。大文件传输的进度与错误应保留，不要另写无超时下载器。
 
 Codex 使用 PowerShell 入口（Windows PowerShell 5.1 及以上）：
