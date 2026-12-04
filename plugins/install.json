@@ -3,12 +3,12 @@
   "platform": "windows-x64",
   "channel": "preview",
   "release_eligible": false,
-  "tag": "plugins-preview-20261204.2",
+  "tag": "plugins-preview-20261204.3",
   "qualification": "Solevia Bench not passed; public installation preview only.",
   "bootstrap": {
-    "url": "https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.2/install.ps1",
+    "url": "https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.3/install.ps1",
     "bytes": 6417,
-    "sha256": "51a6838d32e39f8bd63c9e773c030f7924eab714c0e4bf15b17f1334efe961fe"
+    "sha256": "3e9ed89e66059eb0bcd96d45f92040e4e8e1bf340b1ff297c7ac253916c86de4"
   },
   "hosts": {
     "codex": {

@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 
-const TAG = 'plugins-preview-20261204.2';
+const TAG = 'plugins-preview-20261204.3';
 const RELEASE = `https://github.com/yqf66/Solevia/releases/download/${TAG}/`;
 const log = value => process.stderr.write(JSON.stringify(value) + '\n');
 const failure = code => Object.assign(new Error(code), { code });
@@ -24,9 +24,17 @@ function trusted(value, redirect = false) {
 async function downloadOnce(url, destination, options = {}) {
   trusted(url);
   const { connectMs = 15000, idleMs = 20000, totalMs = 180000, maxBytes = 200000000,
-    bytes, sha256, request = https.request, emit = log } = options;
+    bytes, sha256, request = https.request, emit = log, resume = false } = options;
   const partial = destination + '.partial';
-  await fsp.rm(partial, { force: true });
+  const resumable = resume && Number.isSafeInteger(bytes) && bytes > 0 && /^[a-f0-9]{64}$/.test(sha256 || '');
+  let offset = 0;
+  if (resumable) {
+    try {
+      const stat = await fsp.lstat(partial);
+      if (stat.isFile() && stat.size > 0 && stat.size < bytes) offset = stat.size;
+    } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+  if (!offset) await fsp.rm(partial, { force: true });
   const started = Date.now();
   let active, response, sink, connectTimer, idleTimer, received = 0, lastProgress = 0;
   const abort = new AbortController();
@@ -40,7 +48,8 @@ async function downloadOnce(url, destination, options = {}) {
       if (hops > 5) throw failure('DOWNLOAD_REDIRECT_LIMIT');
       connectTimer = setTimeout(() => fail('DOWNLOAD_CONNECT_TIMEOUT'), connectMs);
       const res = await new Promise((resolve, reject) => {
-        active = request(u, { headers: { 'User-Agent': 'Solevia-plugin-installer', 'Accept-Encoding': 'identity' }, signal: abort.signal }, resolve);
+        active = request(u, { headers: { 'User-Agent': 'Solevia-plugin-installer', 'Accept-Encoding': 'identity',
+          ...(offset ? { Range: `bytes=${offset}-` } : {}) }, signal: abort.signal }, resolve);
         active.once('error', reject); active.end();
       });
       clearTimeout(connectTimer);
@@ -49,9 +58,15 @@ async function downloadOnce(url, destination, options = {}) {
         const next = new URL(res.headers.location, u).href;
         res.destroy(); return open(next, hops + 1);
       }
-      if (res.statusCode !== 200) { res.destroy(); throw failure('DOWNLOAD_HTTP_' + res.statusCode); }
+      if (res.statusCode === 206 && offset) {
+        const range = res.headers['content-range'];
+        if (range !== `bytes ${offset}-${bytes - 1}/${bytes}`) { res.destroy(); throw failure('DOWNLOAD_RANGE_MISMATCH'); }
+      } else if (res.statusCode === 200) {
+        // A server may ignore Range. Restart cleanly instead of appending twice.
+        offset = 0;
+      } else { res.destroy(); throw failure('DOWNLOAD_HTTP_' + res.statusCode); }
       const length = Number(res.headers['content-length']);
-      if (length > maxBytes || (bytes != null && Number.isFinite(length) && res.headers['content-length'] && length !== bytes)) {
+      if (length > maxBytes || (bytes != null && Number.isFinite(length) && res.headers['content-length'] && length !== bytes - offset)) {
         res.destroy(); throw failure('DOWNLOAD_SIZE_MISMATCH');
       }
       emit({ event: 'download_headers', host: u.hostname, expected_bytes: bytes ?? (length || null) });
@@ -60,6 +75,11 @@ async function downloadOnce(url, destination, options = {}) {
     const source = await open(url);
     armIdle();
     const hash = crypto.createHash('sha256');
+    if (offset) {
+      for await (const chunk of fs.createReadStream(partial)) hash.update(chunk);
+      received = offset;
+      emit({ event: 'download_resume', bytes: offset, expected_bytes: bytes });
+    }
     const meter = new Transform({ transform(chunk, encoding, callback) {
       received += chunk.length; armIdle();
       if (received > maxBytes || (bytes != null && received > bytes)) return callback(failure('DOWNLOAD_SIZE_MISMATCH'));
@@ -69,7 +89,7 @@ async function downloadOnce(url, destination, options = {}) {
       }
       callback(null, chunk);
     }});
-    sink = fs.createWriteStream(partial, { flags: 'wx' });
+    sink = fs.createWriteStream(partial, { flags: offset ? 'a' : 'w', mode: 0o600 });
     await pipeline(source, meter, sink, { signal: abort.signal });
     const actual = hash.digest('hex');
     if ((bytes != null && received !== bytes) || (sha256 && actual !== sha256)) throw failure('PACKAGE_CHECKSUM_MISMATCH');
@@ -79,8 +99,11 @@ async function downloadOnce(url, destination, options = {}) {
   } catch (error) {
     active?.destroy(); response?.destroy(); sink?.destroy();
     if (sink && !sink.closed) await new Promise(resolve => sink.once('close', resolve));
-    await fsp.rm(partial, { force: true });
-    throw abort.signal.aborted ? abort.signal.reason : error;
+    const cause = abort.signal.aborted ? abort.signal.reason : error;
+    if (!resumable || /UNTRUSTED|CHECKSUM|SIZE_MISMATCH|RANGE_MISMATCH|HTTP_4|REDIRECT/.test(cause.code || '')) {
+      await fsp.rm(partial, { force: true });
+    }
+    throw cause;
   } finally {
     clearTimeout(totalTimer); clearTimeout(connectTimer); clearTimeout(idleTimer);
   }
@@ -92,7 +115,10 @@ async function download(url, destination, options = {}) {
     catch (error) {
       const code = error.code || 'DOWNLOAD_FAILED';
       (options.emit || log)({ event: 'download_error', attempt, code });
-      if (attempt >= 2 || /UNTRUSTED|CHECKSUM|SIZE_MISMATCH|HTTP_4|REDIRECT/.test(code)) throw error;
+      if (attempt >= 2 || /UNTRUSTED|CHECKSUM|SIZE_MISMATCH|RANGE_MISMATCH|HTTP_4|REDIRECT/.test(code)) {
+        await fsp.rm(destination + '.partial', { force: true });
+        throw error;
+      }
       await new Promise(resolve => setTimeout(resolve, 500));
     }
   }
@@ -127,7 +153,7 @@ async function main(argv) {
   }
   const installer = path.join(work, 'install.ps1'), archive = path.join(work, 'plugin.zip');
   await download(script.url, installer, { ...script, maxBytes: 100000, totalMs: 30000 });
-  await download(asset.url, archive, asset);
+  await download(asset.url, archive, { ...asset, resume: true });
   const command = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const psArgs = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', installer, '-HostKind', host,
     '-ManifestFile', manifestFile, '-ArchiveFile', archive];

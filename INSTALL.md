@@ -1,3 +1,27 @@
+<!-- solevia-install-entry:start -->
+## Agent 安装入口：在当前 Codex / DSH 中执行
+
+用户要求安装本仓库插件时，执行下面同一段 PowerShell。它自动选择当前 DSH 宿主 Node 或 Codex 入口，完成可信下载、校验、官方注册、服务启动及原生工具验证。DSH 入口会自行尝试 Release、raw 和 GitHub API 三个官方地址；错误已包含恢复动作，无需另找镜像或编写下载器。此为 Windows x64 **安装预览**，完整 Solevia Bench 尚未通过。
+
+```powershell
+$soleviaNode = $env:DSH_NODE_EXECUTABLE
+if (-not $soleviaNode) { $soleviaNode = $env:DSH_DESKTOP_NODE_EXECUTABLE }
+if ($soleviaNode) {
+    $env:ELECTRON_RUN_AS_NODE = '1'
+    & $soleviaNode -e 'const https = require(''node:https''); const fs = require(''node:fs''); const path = require(''node:path''); const os = require(''node:os''); const crypto = require(''node:crypto''); const { spawn } = require(''node:child_process''); const expected = ''aa01b5a9e187296798fdf002fe7f21ee81a5939046b89e100e83e35e2e1f2102''; const sources = [ ''https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.3/install.cjs'', ''https://raw.githubusercontent.com/yqf66/Solevia/main/plugins/install.cjs'', ''https://api.github.com/repos/yqf66/Solevia/contents/plugins/install.cjs?ref=main'' ]; function allowed(value, redirect) { const u = new URL(value); const repo = [''github.com'', ''raw.githubusercontent.com''].includes(u.hostname) && u.pathname.startsWith(''/yqf66/Solevia/''); const api = u.hostname === ''api.github.com'' && u.pathname === ''/repos/yqf66/Solevia/contents/plugins/install.cjs''; const asset = redirect && [''release-assets.githubusercontent.com'', ''objects.githubusercontent.com''].includes(u.hostname); if (u.protocol !== ''https:'' || u.username || u.password || u.port || !(repo || api || asset)) throw Error(''ENTRY_UNTRUSTED_URL''); return u; } function read(value, request = https.request) { return new Promise((resolve, reject) => { let active; const timer = setTimeout(() => { active?.destroy(); reject(Error(''ENTRY_NETWORK_TIMEOUT'')); }, 20000); const finish = (error, data) => { clearTimeout(timer); error ? reject(error) : resolve(data); }; function open(url, hops = 0) { let u; try { u = allowed(url, hops > 0); if (hops > 5) throw Error(''ENTRY_REDIRECT_LIMIT''); } catch (e) { return finish(e); } active = request(u, { headers: { ''User-Agent'': ''Solevia-install-entry'', ''Accept'': ''application/vnd.github.raw+json'' } }, res => { if ([301, 302, 303, 307, 308].includes(res.statusCode)) { const next = new URL(res.headers.location, u).href; res.destroy(); return open(next, hops + 1); } if (res.statusCode !== 200) { res.destroy(); return finish(Error(''ENTRY_HTTP_'' + res.statusCode)); } const chunks = []; let size = 0; res.on(''data'', b => { size += b.length; if (size > 100000) { res.destroy(); finish(Error(''ENTRY_SIZE_LIMIT'')); } else chunks.push(b); }); res.on(''error'', finish); res.on(''end'', () => { try { let data = Buffer.concat(chunks); if (u.hostname === ''api.github.com'' && data[0] === 123) { const item = JSON.parse(data.toString()); if (item.encoding !== ''base64'' || item.path !== ''plugins/install.cjs'' || item.type !== ''file'') throw Error(''ENTRY_INVALID_CONTENT''); data = Buffer.from(item.content, ''base64''); } finish(null, data); } catch (e) { finish(e); } }); }); active.on(''error'', finish); active.end(); } open(value); }); } async function retrieve(request) { for (let i = 0; i < sources.length; i++) { let data; try { data = await read(sources[i], request); } catch (e) { process.stderr.write(JSON.stringify({ event: ''entry_source_error'', source: i + 1, code: e.message }) + ''\n''); if (/UNTRUSTED|SIZE_LIMIT|INVALID_CONTENT|REDIRECT_LIMIT/.test(e.message)) throw e; if (i < sources.length - 1) continue; throw Error(''ENTRY_NETWORK_UNAVAILABLE: retry the same entry after restoring GitHub access''); } if (crypto.createHash(''sha256'').update(data).digest(''hex'') !== expected) throw Error(''ENTRY_CHECKSUM_MISMATCH''); process.stderr.write(JSON.stringify({ event: ''entry_verified'', source: i + 1, sha256: expected }) + ''\n''); return data; } } async function main() { const data = await retrieve(); const directory = fs.mkdtempSync(path.join(os.tmpdir(), ''solevia-entry-'')); const file = path.join(directory, ''install.cjs''); fs.writeFileSync(file, data, { flag: ''wx'', mode: 0o600 }); const args = [file, ''--host'', ''dsh'', ''--dsh-executable'', process.execPath]; if (process.env.DSH_PROFILE) args.push(''--dsh-profile'', process.env.DSH_PROFILE); await new Promise((resolve, reject) => { const child = spawn(process.execPath, args, { stdio: ''inherit'', windowsHide: true }); child.once(''error'', reject); child.once(''exit'', code => { fs.unlinkSync(file); fs.rmdirSync(directory); code === 0 ? resolve() : reject(Error(''INSTALL_EXIT_'' + code)); }); }); } module.exports = { allowed, read, retrieve, main }; main().catch(e => { process.stderr.write(JSON.stringify({ ok: false, code: e.message }) + ''\n''); process.exitCode = 1; });'
+    if ($LASTEXITCODE -ne 0) { throw 'Solevia installation failed; retain the JSON error and retry this same entry after fixing connectivity.' }
+} else {
+    $soleviaInstaller = Join-Path $env:TEMP ('solevia-' + [Guid]::NewGuid().ToString('N') + '.ps1')
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    Invoke-WebRequest -UseBasicParsing -TimeoutSec 30 'https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.3/install.ps1' -OutFile $soleviaInstaller
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File $soleviaInstaller -HostKind Codex
+    if ($LASTEXITCODE -ne 0) { throw 'Solevia installation failed; retain the error.' }
+}
+```
+
+详细安装合同与成功条件见 [INSTALL.md](INSTALL.md)。
+<!-- solevia-install-entry:end -->
+
 # 让 Agent 安装 Solevia 插件
 
 对 Codex 或 DeepSeek Harness（DSH）说：
@@ -6,43 +30,20 @@
 
 本入口当前提供 **Windows x64 安装预览版**。它用于验证公网安装与自动启动；尚未通过完整 Solevia Bench，不代表正式版已获发布许可。桌面独立应用与这个插件预览是不同下载项。
 
-## 给执行安装的 Agent
+## 安装合同
 
-1. 根据你当前所在的宿主选择 `Codex` 或 `DSH`。不要只看机器上装了什么；同一台机器可以同时有两个宿主。
-2. 读取本仓库的 [安装清单](plugins/install.json) 和 [安装脚本](plugins/install.ps1)。脚本从本仓库 GitHub Release 下载完整插件，检查长度、SHA-256 和解压路径，使用随包运行时与宿主官方安装器；无需全局 Python、Node、pnpm，也不要运行源码仓库的开发安装脚本。
-3. **DSH 优先使用宿主自带 Node 的安装器** [install.cjs](plugins/install.cjs)。Windows 沙箱中的 PowerShell/curl 可能因 Schannel `SEC_E_NO_CREDENTIALS` 无法连接；不要关闭证书校验，也不要改用未知镜像。先阅读源码，再按以下方式下载并执行。`DSH_NODE_EXECUTABLE` 或 `DSH_DESKTOP_NODE_EXECUTABLE` 由宿主提供，不需要全局 Node：
+首页与本页顶部的入口由同一模板生成。先阅读再直接执行所示完整 PowerShell，保留 stderr JSON 进度与最终 stdout JSON。DSH 使用环境提供的宿主 Node，入口依次尝试本仓库 Release、raw、GitHub API；固定 SHA-256 一致才执行安装器。不要克隆源码、另写下载器、复用其他目录里的包或使用第三方镜像。
 
-```powershell
-$node = $env:DSH_NODE_EXECUTABLE
-if (-not $node) { $node = $env:DSH_DESKTOP_NODE_EXECUTABLE }
-if (-not $node) { throw '请指定当前 DSH 宿主实际的可执行文件路径' }
-$env:ELECTRON_RUN_AS_NODE = '1'
-$installer = Join-Path $env:TEMP ('solevia-install-' + [Guid]::NewGuid().ToString('N') + '.cjs')
-& $node -e 'const fs=require("node:fs");fetch("https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.2/install.cjs",{signal:AbortSignal.timeout(30000)}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);const b=Buffer.from(await r.arrayBuffer());if(b.length>100000)throw Error("SCRIPT_SIZE_LIMIT");fs.writeFileSync(process.argv[1],b)}).catch(e=>{console.error(e.message);process.exitCode=1})' $installer
-if ($LASTEXITCODE -ne 0) { throw '安装入口下载失败，保留错误并检查网络' }
-& $node $installer --host dsh --dsh-executable $node
-```
+安装器连接/响应头上限 15 秒，无数据等待 20 秒，每次传输 180 秒，瞬时错误最多两次。完整包中断后在本次重试中续传，校验 Range 与完整 SHA-256；服务器忽略 Range 时重新下载。所有官方来源不可用时返回明确错误，恢复网络后重跑同一入口。错误大小、哈希、重定向或范围直接拒绝。
 
-按示例用 `&` 直接调用安装器并检查 `$LASTEXITCODE`。安装验证会启动持久后台服务；不要用 `Start-Process -Wait` 等待安装器，因为 Windows PowerShell 会等待整棵后代进程树，服务正常运行也会让等待不结束。确需独立进程时，用 `-PassThru` 获取进程对象，对该对象调用有时限的 `WaitForExit(毫秒)`，再检查它的 `ExitCode`，同时保留输出。不要因后台服务仍在运行而杀掉已成功安装的服务。
-
-安装器从 GitHub Release 读取清单，使用 Node 流式下载和验证哈希，再交给 PowerShell 做本地解压与官方注册；此时 PowerShell 无需联网。下载连接等待上限 15 秒、无数据等待上限 20 秒、每次总传输上限 180 秒，瞬时网络错误最多尝试两次。每 5 秒输出已下载字节；校验失败直接终止。发布清单不可用时只回退到本仓库 raw 地址。大文件传输的进度与错误应保留，不要另写无超时下载器。
-
-Codex 使用 PowerShell 入口（Windows PowerShell 5.1 及以上）：
-
-```powershell
-$installer = Join-Path $env:TEMP ('solevia-install-' + [Guid]::NewGuid().ToString('N') + '.ps1')
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -UseBasicParsing -TimeoutSec 30 'https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.2/install.ps1' -OutFile $installer
-# 阅读脚本后，在下面的 Codex / DSH 中使用你实际所在的宿主。
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -HostKind Codex
-```
+直接调用并检查退出码。安装会启动持久后台服务，`Start-Process -Wait` 等待整棵后代树，不能用于等待安装完成；如需分离进程，只对安装进程对象有时限地 `WaitForExit()`，保留输出并检查该进程的退出码。不要因为后台服务仍运行而结束已成功安装的服务。
 
 DSH 默认安装到当前 Windows 用户的 `desktop` profile。自定义 profile 在 Node 入口传 `--dsh-profile 实际名称`，PowerShell 入口传 `-DshProfile 实际名称`；`DSH_HOME` 和 `CODEX_HOME` 均沿用宿主环境。不要为安装而覆盖宿主的用户目录。沙箱若拒绝宿主目录写入，应申请宿主明确授权，不能绕过权限；不要把权限拒绝报告为网络超时。
 
 非标准安装位置可传 `-CodexExecutable` 或 `-DshExecutable` 指定宿主实际的 `.exe`。找不到宿主、未登录、网络失败或校验失败时，保留明确错误，不要假称已安装成功，不要下载未知第三方运行时。受限环境需要的系统授权由当前宿主按自身规则处理。
 
-4. 成功以进程退出码为 0、最终 JSON 中 `ok: true` 和 `verification.ok: true` 为准。Codex 验证实际 MCP `list_goals`，DSH 验证原生工具 `solevia_list_goals`；两者都会实际拉起服务。仅下载完成不算安装成功。
-5. 安装后由宿主刷新插件列表；必要时新建聊天或重开宿主。再调用 Solevia 的打开工作台工具。不要承诺在尚未刷新工具的旧聊天里立即调用。模型使用宿主自己的登录与授权，安装包不包含作者账户。
+成功以进程退出码为 0、最终 JSON 中 `ok: true` 和 `verification.ok: true` 为准。Codex 验证实际 MCP `list_goals`，DSH 验证原生工具 `solevia_list_goals`；两者都会实际拉起服务。仅下载完成不算安装成功。
+安装后由宿主刷新插件列表；必要时新建聊天或重开宿主。再调用 Solevia 的打开工作台工具。不要承诺在尚未刷新工具的旧聊天里立即调用。模型使用宿主自己的登录与授权，安装包不包含作者账户。
 
 ## 后续打开与数据
 
