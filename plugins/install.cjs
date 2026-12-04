@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 
-const TAG = 'plugins-preview-20261204.1';
+const TAG = 'plugins-preview-20261204.2';
 const RELEASE = `https://github.com/yqf66/Solevia/releases/download/${TAG}/`;
 const log = value => process.stderr.write(JSON.stringify(value) + '\n');
 const failure = code => Object.assign(new Error(code), { code });

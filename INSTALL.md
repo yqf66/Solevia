@@ -18,7 +18,7 @@ if (-not $node) { $node = $env:DSH_DESKTOP_NODE_EXECUTABLE }
 if (-not $node) { throw '请指定当前 DSH 宿主实际的可执行文件路径' }
 $env:ELECTRON_RUN_AS_NODE = '1'
 $installer = Join-Path $env:TEMP ('solevia-install-' + [Guid]::NewGuid().ToString('N') + '.cjs')
-& $node -e 'const fs=require("node:fs");fetch("https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.1/install.cjs",{signal:AbortSignal.timeout(30000)}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);const b=Buffer.from(await r.arrayBuffer());if(b.length>100000)throw Error("SCRIPT_SIZE_LIMIT");fs.writeFileSync(process.argv[1],b)}).catch(e=>{console.error(e.message);process.exitCode=1})' $installer
+& $node -e 'const fs=require("node:fs");fetch("https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.2/install.cjs",{signal:AbortSignal.timeout(30000)}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);const b=Buffer.from(await r.arrayBuffer());if(b.length>100000)throw Error("SCRIPT_SIZE_LIMIT");fs.writeFileSync(process.argv[1],b)}).catch(e=>{console.error(e.message);process.exitCode=1})' $installer
 if ($LASTEXITCODE -ne 0) { throw '安装入口下载失败，保留错误并检查网络' }
 & $node $installer --host dsh --dsh-executable $node
 ```
@@ -30,7 +30,7 @@ Codex 使用 PowerShell 入口（Windows PowerShell 5.1 及以上）：
 ```powershell
 $installer = Join-Path $env:TEMP ('solevia-install-' + [Guid]::NewGuid().ToString('N') + '.ps1')
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -UseBasicParsing -TimeoutSec 30 'https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.1/install.ps1' -OutFile $installer
+Invoke-WebRequest -UseBasicParsing -TimeoutSec 30 'https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.2/install.ps1' -OutFile $installer
 # 阅读脚本后，在下面的 Codex / DSH 中使用你实际所在的宿主。
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -HostKind Codex
 ```
