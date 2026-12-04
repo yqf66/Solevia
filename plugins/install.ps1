@@ -4,7 +4,7 @@ param(
     [string]$CodexExecutable,
     [string]$DshExecutable,
     [string]$DshProfile = 'desktop',
-    [string]$ManifestUrl = 'https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.4/install.json',
+    [string]$ManifestUrl = 'https://github.com/yqf66/Solevia/releases/download/plugins-preview-20261204.5/install.json',
     [string]$ManifestFile,
     [string]$ArchiveFile
 )

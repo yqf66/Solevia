@@ -8,10 +8,21 @@ const { spawn } = require('node:child_process');
 const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 
-const TAG = 'plugins-preview-20261204.4';
+const TAG = 'plugins-preview-20261204.5';
 const RELEASE = `https://github.com/yqf66/Solevia/releases/download/${TAG}/`;
 const log = value => process.stderr.write(JSON.stringify(value) + '\n');
 const failure = code => Object.assign(new Error(code), { code });
+
+function createRequest(proxyEnv = process.env) {
+  let agent;
+  return (url, options, callback) => {
+    try {
+      agent ??= new https.Agent({ proxyEnv });
+      return https.request(url, { ...options, agent }, callback);
+    } catch { throw failure('DOWNLOAD_TRANSPORT_CONFIGURATION_INVALID'); }
+  };
+}
+const systemRequest = createRequest();
 
 function trusted(value, redirect = false) {
   const u = new URL(value);
@@ -24,7 +35,7 @@ function trusted(value, redirect = false) {
 async function downloadOnce(url, destination, options = {}) {
   trusted(url);
   const { connectMs = 15000, idleMs = 20000, totalMs = 180000, maxBytes = 200000000,
-    bytes, sha256, request = https.request, emit = log, resume = false } = options;
+    bytes, sha256, request = systemRequest, emit = log, resume = false } = options;
   const partial = destination + '.partial';
   const resumable = resume && Number.isSafeInteger(bytes) && bytes > 0 && /^[a-f0-9]{64}$/.test(sha256 || '');
   let offset = 0;
@@ -212,7 +223,7 @@ async function main(argv) {
   });
 }
 
-module.exports = { trusted, downloadOnce, download, cachedDownload };
+module.exports = { trusted, downloadOnce, download, cachedDownload, createRequest };
 if (require.main === module) main(process.argv.slice(2)).catch(error => {
   log({ ok: false, code: error.code || 'INSTALL_FAILED', message: error.message }); process.exitCode = 1;
 });
