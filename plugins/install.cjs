@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 
-const TAG = 'plugins-preview-20261204.3';
+const TAG = 'plugins-preview-20261204.4';
 const RELEASE = `https://github.com/yqf66/Solevia/releases/download/${TAG}/`;
 const log = value => process.stderr.write(JSON.stringify(value) + '\n');
 const failure = code => Object.assign(new Error(code), { code });
@@ -116,12 +116,48 @@ async function download(url, destination, options = {}) {
       const code = error.code || 'DOWNLOAD_FAILED';
       (options.emit || log)({ event: 'download_error', attempt, code });
       if (attempt >= 2 || /UNTRUSTED|CHECKSUM|SIZE_MISMATCH|RANGE_MISMATCH|HTTP_4|REDIRECT/.test(code)) {
-        await fsp.rm(destination + '.partial', { force: true });
+        if (!options.preservePartial || /UNTRUSTED|CHECKSUM|SIZE_MISMATCH|RANGE_MISMATCH|HTTP_4|REDIRECT/.test(code)) {
+          await fsp.rm(destination + '.partial', { force: true });
+        } else (options.emit || log)({ event: 'download_saved', code, next_action: 'retry_same_entry_to_resume' });
         throw error;
       }
       await new Promise(resolve => setTimeout(resolve, 500));
     }
   }
+}
+
+async function cachedDownload(asset, cache, options = {}) {
+  if (!/^[a-f0-9]{64}$/.test(asset.sha256 || '') || !Number.isSafeInteger(asset.bytes) || asset.bytes < 1) throw failure('INVALID_INSTALL_ASSET');
+  await fsp.mkdir(cache, { recursive: true });
+  const file = path.join(cache, asset.sha256 + '.zip'), lock = file + '.lock';
+  let lease;
+  try { lease = await fsp.open(lock, 'wx', 0o600); }
+  catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    let owner;
+    try { owner = JSON.parse(await fsp.readFile(lock, 'utf8')); } catch { throw failure('DOWNLOAD_CACHE_BUSY'); }
+    if (!Number.isSafeInteger(owner.pid) || owner.pid < 1) throw failure('DOWNLOAD_CACHE_BUSY');
+    let gone = false;
+    try { process.kill(owner.pid, 0); } catch (e) { gone = e.code === 'ESRCH'; }
+    if (!gone) throw failure('DOWNLOAD_CACHE_BUSY');
+    await fsp.unlink(lock);
+    try { lease = await fsp.open(lock, 'wx', 0o600); } catch { throw failure('DOWNLOAD_CACHE_BUSY'); }
+  }
+  try {
+    await lease.writeFile(JSON.stringify({ pid: process.pid }));
+    try {
+      const stat = await fsp.lstat(file);
+      if (stat.isFile() && stat.size === asset.bytes) {
+        const hash = crypto.createHash('sha256'); for await (const b of fs.createReadStream(file)) hash.update(b);
+        if (hash.digest('hex') === asset.sha256) {
+          (options.emit || log)({ event: 'download_cache_verified', bytes: stat.size, sha256: asset.sha256 }); return file;
+        }
+      }
+      await fsp.rm(file, { force: true });
+    } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    await download(asset.url, file, { ...asset, ...options, resume: true, preservePartial: true });
+    return file;
+  } finally { await lease.close(); await fsp.unlink(lock); }
 }
 
 async function main(argv) {
@@ -151,9 +187,9 @@ async function main(argv) {
     if (!row || !Number.isSafeInteger(row.bytes) || row.bytes < 1 || row.bytes > 200000000 || !/^[a-f0-9]{64}$/.test(row.sha256)) throw failure('INVALID_INSTALL_ASSET');
     trusted(row.url);
   }
-  const installer = path.join(work, 'install.ps1'), archive = path.join(work, 'plugin.zip');
+  const installer = path.join(work, 'install.ps1');
   await download(script.url, installer, { ...script, maxBytes: 100000, totalMs: 30000 });
-  await download(asset.url, archive, { ...asset, resume: true });
+  const archive = await cachedDownload(asset, path.join(process.env.LOCALAPPDATA, 'Solevia', 'i', 'downloads'));
   const command = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const psArgs = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', installer, '-HostKind', host,
     '-ManifestFile', manifestFile, '-ArchiveFile', archive];
@@ -176,7 +212,7 @@ async function main(argv) {
   });
 }
 
-module.exports = { trusted, downloadOnce, download };
+module.exports = { trusted, downloadOnce, download, cachedDownload };
 if (require.main === module) main(process.argv.slice(2)).catch(error => {
   log({ ok: false, code: error.code || 'INSTALL_FAILED', message: error.message }); process.exitCode = 1;
 });
