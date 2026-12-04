@@ -19,8 +19,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 616,
-      "sha256": "6ca84e170537cfd5a4113494b86718fa9e0166bb661c6eca170d8d44f211298b"
+      "bytes": 706,
+      "sha256": "e0670ae2276373af1dc14be1ed54b46c313e06744adaf95fbe7c1d790d2fde26"
     },
     {
       "path": "CHANGELOG.md",
@@ -34,8 +34,8 @@
     },
     {
       "path": "INSTALL.md",
-      "bytes": 3465,
-      "sha256": "735a34b0464a41d3ec7357b49dc9abbb0601cb6a801dcaf1567d93255d00c720"
+      "bytes": 5432,
+      "sha256": "7ab15a6046bd9868ec1c3bc51f7e10fc1a644ad7aa47a6debc6f09ea93f3fae0"
     },
     {
       "path": "Install.cmd",
@@ -3663,14 +3663,19 @@
       "sha256": "8deb9798984622e7e354fbeb9e33e0bc007de4efdf16149c55c706d6c2c50c5b"
     },
     {
+      "path": "plugins/install.cjs",
+      "bytes": 8988,
+      "sha256": "e2c025802986a148a880448686e5bc98dc083f41a104138720709b6e5631bc7d"
+    },
+    {
       "path": "plugins/install.json",
-      "bytes": 1022,
-      "sha256": "53d3cabec36e37cd0c7edf5c07bd60607293c33846dcfc2b1a2270adcdca1314"
+      "bytes": 1253,
+      "sha256": "883bc9723fd3c5463c63a35565b72f19fdf1520727c0ad79632ec9216b86f6c8"
     },
     {
       "path": "plugins/install.ps1",
-      "bytes": 4887,
-      "sha256": "6ff4ced196c37ee9e155df1962c07f482495ada0741f01cfa3c1337d61e7e74d"
+      "bytes": 6417,
+      "sha256": "5a6b9087346b0ba348ef471b9cb14b4a7df55302b4987825d733a28eb1684e81"
     },
     {
       "path": "release.json",
